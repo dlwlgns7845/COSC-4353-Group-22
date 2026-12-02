@@ -32,6 +32,10 @@ app.use(serviceApp);
 const history = require("./history");
 app.use("/api/history", history.router);
 
+// Import and mount reporting routes
+const reporting = require("./reporting");
+app.use("/api/reports", reporting);
+
 // Notification routes
 const notificationStore = require("./notification-store");
 
