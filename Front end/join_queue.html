@@ -96,7 +96,7 @@ const CURRENT_USER_ID = 1;
         }
 
         fillServices();
-        showWaitTime();
+        await showWaitTime();
         showCurrentQueue();
 
     } catch (error) {
@@ -133,37 +133,68 @@ const CURRENT_USER_ID = 1;
         });
     }
 
-    function showWaitTime() {
-        const service = getSelectedService();
+    
+async function showWaitTime() {
+    const service = getSelectedService();
 
-        if (!service) {
-            document.getElementById("waitTime").textContent = "-";
-            document.getElementById("waitingCount").textContent = "-";
-            document.getElementById("duration").textContent = "-";
-            document.getElementById("serviceDescription").textContent = "";
-            return;
-        }
+    if (!service) {
+        document.getElementById("waitTime").textContent = "-";
+        document.getElementById("waitingCount").textContent = "-";
+        document.getElementById("duration").textContent = "-";
+        document.getElementById("serviceDescription").textContent = "";
+        return;
+    }
 
-        const selectedQueue = queues.find(function (item) {
-            return Number(item.serviceId) === Number(service.id);
-        });
+    // Find the selected service's queue.
+    const selectedQueue = queues.find(function (item) {
+        return Number(item.serviceId) === Number(service.id);
+    });
 
-        const waiting = selectedQueue
-            ? queue.filter(function (entry) {
-                return Number(entry.queueId) === Number(selectedQueue.queueId) &&
-                    entry.status === "waiting";
+    // Count people currently waiting.
+    const waiting = selectedQueue
+        ? queue.filter(function (entry) {
+            return Number(entry.queueId) === Number(selectedQueue.queueId) &&
+                   entry.status === "waiting";
         }).length
         : 0;
 
-        document.getElementById("serviceDescription").textContent =
-            service.description;
-        document.getElementById("waitingCount").textContent = waiting;
-        document.getElementById("duration").textContent = service.duration;
+    document.getElementById("serviceDescription").textContent =
+        service.description;
+    document.getElementById("waitingCount").textContent = waiting;
+    document.getElementById("duration").textContent = service.duration;
 
-        // Simple estimate: people ahead multiplied by service duration.
+    // Find the current user's entry in this service's queue.
+    const myEntry = queue.find(function (entry) {
+        return Number(entry.userId) === CURRENT_USER_ID &&
+               Number(entry.serviceId) === Number(service.id) &&
+               entry.status === "waiting";
+    });
+
+    // If the user has joined, get the Smart Assistant estimate.
+    if (myEntry) {
+        try {
+            const estimate = await apiRequest(
+                "/smart-assistant/" +
+                myEntry.queueId + "/" + myEntry.entryId
+            );
+
+            document.getElementById("waitTime").textContent =
+                estimate.estimatedWaitMinutes + " minutes";
+
+        } catch (error) {
+            console.error("Smart Assistant error:", error);
+
+            document.getElementById("waitTime").textContent =
+                "Unavailable";
+        }
+
+    } else {
+        // Before joining, show the simple estimated wait.
         document.getElementById("waitTime").textContent =
             (waiting * service.duration) + " minutes";
     }
+}
+
 
     function showCurrentQueue() {
         const myEntry = queue.find(function (entry) {
