@@ -28,13 +28,13 @@ const db = mysql.createPool({
 const serviceApp = require("./service-management");
 app.use(serviceApp);
 
+// Smart Queue Assistant
+const smartAssistant = require("./smart-assistant");
+app.use("/api/smart-assistant", smartAssistant);
+
 // Mount the history routes (module 6).
 const history = require("./history");
 app.use("/api/history", history.router);
-
-// Import and mount reporting routes
-const reporting = require("./reporting");
-app.use("/api/reports", reporting);
 
 // Notification routes
 const notificationStore = require("./notification-store");
