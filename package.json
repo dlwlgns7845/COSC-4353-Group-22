@@ -12,7 +12,8 @@
     "cors": "^2.8.5",
     "dotenv": "^18.0.9",
     "express": "^4.19.2",
-    "mysql2": "^3.24.6"
+    "mysql2": "^3.24.6",
+    "pdfkit": "0.17.2"
   },
   "devDependencies": {
     "jest": "^29.7.0",
