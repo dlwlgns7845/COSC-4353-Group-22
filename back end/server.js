@@ -36,6 +36,10 @@ app.use("/api/smart-assistant", smartAssistant);
 const history = require("./history");
 app.use("/api/history", history.router);
 
+// Mount the reporting routes.
+const reporting = require("./reporting");
+app.use("/api/reports", reporting);
+
 // Notification routes
 const notificationStore = require("./notification-store");
 
