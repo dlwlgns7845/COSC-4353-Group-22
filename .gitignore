@@ -1,6 +1,18 @@
+# Dependencies
+node_modules/
 BackEnd/node_modules/
 FrontEnd/node_modules/
+
+# Environment files
+.env
 BackEnd/.env
 BackEnd/.envx
 FrontEnd/.env
+
+# Generated files
+coverage/
+screenshots/
+
+# Other files
+STUDY-NOTES.md
 *:Zone.Identifier
