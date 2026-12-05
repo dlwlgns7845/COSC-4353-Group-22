@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS UserProfile (
 
 -- Insert sample admin account.
 INSERT INTO users (email, password, role)
-VALUES ('123@user.com', '12345678', 'admin');
+VALUES ('123@user.com', '$2b$10$kdAyrEbHraHSNV2trzpWvuiKJH2l0YXZPwKz4jqtXTz2QUF7tDMPe', 'admin');
 
 -- Insert sample user profile.
 INSERT INTO UserProfile (full_name, email)

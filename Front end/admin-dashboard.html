@@ -47,7 +47,18 @@
       </table>
       <a class="button" href="service-management.html">Add a new service</a>
       <button class="gray" onclick="resetDemoData()">Reset demo data</button>
-      <button onclick="generatePDF()">Generate PDF Report</button>
+      <!-- Re-enter admin credentials before downloading sensitive report data. -->
+      <form onsubmit="generatePDF(event)">
+        <div class="field">
+          <label for="reportEmail">Administrator email</label>
+          <input id="reportEmail" name="email" type="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="reportPassword">Administrator password</label>
+          <input id="reportPassword" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button id="reportButton" type="submit">Generate PDF Report</button>
+      </form>
     </div>
   </div>
 
@@ -126,11 +137,20 @@
       showSummary();
       showServices();
     }
-    async function generatePDF() {
+    async function generatePDF(event) {
+    event.preventDefault();
+    const email = document.getElementById("reportEmail").value.trim();
+    const passwordField = document.getElementById("reportPassword");
+    const password = passwordField.value;
+    const button = document.getElementById("reportButton");
+    passwordField.value = "";
+    button.disabled = true;
     try {
         const response = await fetch(
             "http://localhost:3000/api/reports/pdf", {
-                method: "POST"
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
             }
         );
 
@@ -156,6 +176,8 @@
     } catch (error) {
         console.error(error);
         alert(error.message);
+    } finally {
+        button.disabled = false;
     }
 }
 

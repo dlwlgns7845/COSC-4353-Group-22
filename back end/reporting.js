@@ -9,6 +9,25 @@ const router = express.Router();
 // Generate PDF report
 router.post("/pdf", async (req, res) => {
     try {
+        // Authenticate against the database before accessing any report data.
+        // Never trust an email or role alone from the browser.
+        const { email, password } = req.body || {};
+        if (typeof email !== "string" || !email.trim() ||
+            typeof password !== "string" || !password) {
+            return res.status(401).json({ message: "Admin credentials are required." });
+        }
+
+        const [accounts] = await db.execute(
+            "SELECT password, role FROM users WHERE email = ? LIMIT 1",
+            [email.trim().toLowerCase()]
+        );
+        const account = accounts[0];
+        if (!account || !(await bcrypt.compare(password, account.password))) {
+            return res.status(401).json({ message: "Invalid email or password." });
+        }
+        if (account.role !== "admin") {
+            return res.status(403).json({ message: "Only administrators can generate reports." });
+        }
 
         // Get users and their queue history
         const [history] = await db.execute(`
