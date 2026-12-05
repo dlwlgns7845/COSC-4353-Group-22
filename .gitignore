@@ -1,0 +1,6 @@
+BackEnd/node_modules/
+FrontEnd/node_modules/
+BackEnd/.env
+BackEnd/.envx
+FrontEnd/.env
+*:Zone.Identifier
