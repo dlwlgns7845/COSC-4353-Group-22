@@ -10,18 +10,21 @@ const {
     createQueueRepository
 } = require("./database/queue-repository");
 
-// Connect the repository to MySQL.
-const queueRepository = createQueueRepository(pool);
-
 // Create a function that builds our queue API router.
 // getServicesFunction allows us to check whether a service exists.
-function createQueueRouter(getServicesFunction) {
+// repositoryOverride lets the tests hand in a fake repository, so they
+// run without MySQL. server.js leaves it out and gets the real pool.
+function createQueueRouter(getServicesFunction, repositoryOverride) {
 
     // Create an Express router to organize our queue endpoints.
     const router = express.Router();
 
     // Get the current list of services from service-management.js.
     const getServices = getServicesFunction || (() => []);
+
+    // Connect the repository to MySQL unless one was passed in.
+    const queueRepository =
+        repositoryOverride || createQueueRepository(pool);
 
 
     // Check whether an ID is a valid positive integer.
