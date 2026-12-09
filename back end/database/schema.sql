@@ -1,4 +1,4 @@
---Password QueueSmartDev2026!
+-- Password QueueSmartDev2026!
 CREATE DATABASE IF NOT EXISTS queuesmart;
 USE queuesmart;
 
