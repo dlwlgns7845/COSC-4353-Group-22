@@ -49,25 +49,105 @@
             renderNav("dashboard", "user");
 
             /* ---------- card 1: where am I in the queue ---------- */
-            function showMyQueue() {
-                const myEntry = getMyEntry();
+            async function showMyQueue() {
+                const userId = Number(
+                    localStorage.getItem("queueSmartUserId")
+                );
 
-                /* not waiting anywhere */
-                if (!myEntry) {
-                    document.getElementById("position").textContent = "not in a queue";
-                    document.getElementById("waitTime").textContent = "-";
+                const positionDisplay = document.getElementById("position");
+                const waitDisplay = document.getElementById("waitTime");
+                const serviceDisplay = document.getElementById("serviceName");
+
+                if (!userId) {
+                    positionDisplay.textContent = "Please log in again";
+                    waitDisplay.textContent = "-";
+                    serviceDisplay.textContent = "";
                     return;
                 }
 
-                const service = findService(myEntry.serviceId);
-                const line = getQueueForService(myEntry.serviceId);
-                const position = line.findIndex(function (e) { return e.id === myEntry.id; }) + 1;
+                try {
+                    const [servicesResponse, queuesResponse] =
+                        await Promise.all([
+                            fetch("http://localhost:3000/api/services"),
+                            fetch("http://localhost:3000/api/queue")
+                        ]);
 
-                document.getElementById("position").textContent = position;
-                document.getElementById("waitTime").textContent =
-                    estimateWait(myEntry.serviceId, position - 1) + " minutes";
-                document.getElementById("serviceName").textContent =
-                    service.name + " (" + myEntry.status.replace("-", " ") + ")";
+                    if (!servicesResponse.ok || !queuesResponse.ok) {
+                        throw new Error("Could not load queue information.");
+                    }
+
+                    const services = await servicesResponse.json();
+                    const queues = await queuesResponse.json();
+
+                    let myEntry = null;
+                    let myQueue = null;
+                    let line = [];
+
+                    for (const queue of queues) {
+                        const response = await fetch(
+                            "http://localhost:3000/api/queue/" +
+                            queue.queueId + "/entries"
+                        );
+
+                        if (!response.ok) {
+                            throw new Error("Could not load queue entries.");
+                        }
+
+                        const entries = await response.json();
+
+                        const waiting = entries
+                            .filter(function (entry) {
+                                return entry.status === "waiting";
+                            })
+                            .sort(function (a, b) {
+                                return Number(a.position) - Number(b.position);
+                            });
+
+                        const found = waiting.find(function (entry) {
+                            return Number(entry.userId) === userId;
+                        });
+
+                        if (found) {
+                            myEntry = found;
+                            myQueue = queue;
+                            line = waiting;
+                            break;
+                        }
+                    }
+
+                    if (!myEntry) {
+                        positionDisplay.textContent = "Not in a queue";
+                        waitDisplay.textContent = "-";
+                        serviceDisplay.textContent = "";
+                        return;
+                    }
+
+                    const service = services.find(function (item) {
+                        return Number(item.id) === Number(myQueue.serviceId);
+                    });
+
+                    if (!service) {
+                        throw new Error("Could not find the service.");
+                    }
+
+                    const position = line.findIndex(function (entry) {
+                        return Number(entry.entryId) ===
+                            Number(myEntry.entryId);
+                    }) + 1;
+
+                    positionDisplay.textContent = position;
+                    waitDisplay.textContent =
+                        ((position - 1) * Number(service.duration || 0)) +
+                        " minutes";
+
+                    serviceDisplay.textContent =
+                        service.name + " (Waiting)";
+
+                } catch (error) {
+                    positionDisplay.textContent = "-";
+                    waitDisplay.textContent = "-";
+                    serviceDisplay.textContent = error.message;
+                }
             }
 
             /* ---------- card 2: which services are open ---------- */
