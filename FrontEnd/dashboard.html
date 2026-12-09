@@ -151,19 +151,64 @@
             }
 
             /* ---------- card 2: which services are open ---------- */
-            function showServices() {
-                let html = "";
+            async function showServices() {
+                const serviceList = document.getElementById("serviceList");
 
-                getServices().forEach(function (service) {
-                    if (!service.open) { return; }
+                try {
+                    const [servicesResponse, queuesResponse] =
+                        await Promise.all([
+                            fetch("http://localhost:3000/api/services"),
+                            fetch("http://localhost:3000/api/queue")
+                        ]);
 
-                    const waiting = getQueueForService(service.id).length;
-                    html += "<p>" + service.name +
-                            ' <span class="badge ' + service.priority + '">' + service.priority + "</span>" +
-                            "<br><small>" + waiting + " waiting</small></p>";
-                });
+                    if (!servicesResponse.ok || !queuesResponse.ok) {
+                        throw new Error("Could not load services.");
+                    }
 
-                document.getElementById("serviceList").innerHTML = html;
+                    const services = await servicesResponse.json();
+                    const queues = await queuesResponse.json();
+
+                    let html = "";
+
+                    for (const service of services) {
+                        const queue = queues.find(function(item) {
+                            return Number(item.serviceId) === Number(service.id);
+                        });
+
+                        if (!queue || queue.status !== "open") {
+                            continue;
+                        }
+
+                        const entriesResponse = await fetch(
+                            "http://localhost:3000/api/queue/" +
+                            queue.queueId + "/entries"
+                        );
+
+                        if (!entriesResponse.ok) {
+                            throw new Error("Could not load queue entries.");
+                        }
+
+                        const entries = await entriesResponse.json();
+
+                        const waiting = entries.filter(function(entry) {
+                            return entry.status === "waiting";
+                        }).length;
+
+                        html += "<p><strong>" + service.name + "</strong>" +
+                            ' <span class="badge ' + service.priority + '">' +
+                            service.priority + "</span>" +
+                            "<br><small>" + waiting + " waiting</small>" +
+                            "<br><small>" + service.duration +
+                            " minutes per customer</small></p>";
+                    }
+
+                    serviceList.innerHTML = html ||
+                        "<p>No active services are currently available.</p>";
+
+                } catch (error) {
+                    console.error("Could not load active services:", error);
+                    serviceList.textContent = "Could not load available services.";
+                }
             }
 
             /* ---------- card 3: notifications ---------- */
